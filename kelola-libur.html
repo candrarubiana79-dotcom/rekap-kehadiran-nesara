@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Pengaturan Kalender & Sistem - SMPN 1 RANCAH (v3.1)</title>
+  <title>Pengaturan Kalender & Sistem - SMPN 1 RANCAH (v3.2)</title>
   
   <!-- SKRIP PENGAMAN & AUTO LOGOUT -->
   <script src="auth-guard.js"></script>
@@ -38,7 +38,7 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h2 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">Pengaturan Kalender & Sistem</h2>
-            <span class="text-[9px] font-extrabold bg-indigo-500/10 text-indigo-600 border border-indigo-500/20 px-1.5 py-0.5 rounded-full">v3.1</span>
+            <span class="text-[9px] font-extrabold bg-indigo-500/10 text-indigo-600 border border-indigo-500/20 px-1.5 py-0.5 rounded-full">v3.2</span>
           </div>
           <p class="text-[9px] font-bold text-indigo-600 uppercase tracking-wider">SMPN 1 RANCAH</p>
         </div>
@@ -63,7 +63,7 @@
           </div>
           
           <p class="text-[10px] text-slate-600 leading-relaxed">
-            Sistem tidak menghitung siswa <strong>Alpa</strong> sebelum tanggal ini[cite: 1, 2].
+            Sistem tidak menghitung siswa <strong>Alpa</strong> sebelum tanggal ini.
           </p>
 
           <div id="infoTglMulai" class="hidden p-2 rounded-xl bg-emerald-100/80 border border-emerald-300 text-[10px] font-bold text-emerald-900 flex items-center gap-1.5">
@@ -85,14 +85,16 @@
         </div>
       </form>
 
-      <!-- 2. KARTU INFORMASI JAM OPERASIONAL RESMI (READ-ONLY SESUAI APP SCRIPT) -->
+      <!-- 2. KARTU INFORMASI JAM OPERASIONAL RESMI (OTOMATIS DARI APP SCRIPT) -->
       <div class="md:col-span-7 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 space-y-2 flex flex-col justify-between">
         <div class="flex items-center justify-between border-b border-slate-200/80 pb-2">
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-clock text-indigo-600 text-xs"></i>
             <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-900">Jadwal Operasional Scanner</h3>
           </div>
-          <span class="text-[8px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full uppercase tracking-wider">Terintegrasi</span>
+          <span id="badgeSyncJadwal" class="text-[8px] font-extrabold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full uppercase tracking-wider">
+            <i class="fa-solid fa-spinner fa-spin mr-1"></i> Memuat...
+          </span>
         </div>
 
         <!-- DETAIL ATURAN JAM ABSEN -->
@@ -104,11 +106,11 @@
               <span class="flex items-center gap-1 text-slate-700">
                 <i class="fa-solid fa-right-to-bracket text-emerald-600 text-[9px]"></i> Sesi Masuk (Senin - Jumat)
               </span>
-              <span class="text-[9px] font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">06:00 - 08:00 WIB</span>
+              <span id="lblMasukRentang" class="text-[9px] font-extrabold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">--:-- - --:-- WIB</span>
             </div>
             <div class="grid grid-cols-2 gap-1 text-[9px] pt-0.5 border-t border-slate-100 text-slate-600">
-              <div>• Tepat Waktu: <strong>06:00 - 07:00</strong></div>
-              <div>• Terlambat: <strong>07:01 - 08:00</strong></div>
+              <div>• Tepat Waktu: <strong id="lblMasukTepat">--:-- - --:--</strong></div>
+              <div>• Terlambat: <strong id="lblMasukTerlambat">--:-- - --:--</strong></div>
             </div>
           </div>
 
@@ -118,7 +120,7 @@
               <span class="flex items-center gap-1 text-slate-700">
                 <i class="fa-solid fa-right-from-bracket text-indigo-600 text-[9px]"></i> Pulang (Senin - Kamis)
               </span>
-              <span class="text-[9px] font-extrabold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">13:00 - 16:00 WIB</span>
+              <span id="lblPulangSK" class="text-[9px] font-extrabold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200">--:-- - --:-- WIB</span>
             </div>
           </div>
 
@@ -128,7 +130,7 @@
               <span class="flex items-center gap-1 text-slate-700">
                 <i class="fa-solid fa-mosque text-amber-600 text-[9px]"></i> Pulang (Khusus Jumat)
               </span>
-              <span class="text-[9px] font-extrabold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">11:00 - 15:00 WIB</span>
+              <span id="lblPulangJumat" class="text-[9px] font-extrabold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">--:-- - --:-- WIB</span>
             </div>
           </div>
 
@@ -136,7 +138,7 @@
 
         <p class="text-[9px] text-slate-400 italic text-center pt-0.5">
           <i class="fa-solid fa-shield-halved text-[8px] mr-1"></i>
-          Di luar jam operasional di atas, sistem scanner akan menolak proses scan[cite: 2].
+          Jadwal di atas tersinkronisasi langsung dengan aturan server App Script.
         </p>
       </div>
 
@@ -152,7 +154,7 @@
             <i class="fa-solid fa-cloud-arrow-down text-rose-600"></i> Auto Sync Hari Libur Nasional
           </h4>
           <p class="text-[10px] text-rose-700 mt-0.5">
-            Tarik otomatis daftar tanggal merah & cuti bersama resmi Indonesia[cite: 2].
+            Tarik otomatis daftar tanggal merah & cuti bersama resmi Indonesia.
           </p>
         </div>
         <button type="button" onclick="sinkronLiburNasional()" id="btnSinkronLibur"
@@ -319,11 +321,11 @@
 
   <!-- FOOTER -->
   <footer class="text-center text-[10px] text-slate-400 py-1.5 relative z-10">
-    Presensi Digital • SMPN 1 Rancah <span class="font-bold text-slate-300">v3.1</span>
+    Presensi Digital • SMPN 1 Rancah <span class="font-bold text-slate-300">v3.2</span>
   </footer>
 
   <script>
-    const APP_VERSION = "v3.1";
+    const APP_VERSION = "v3.2";
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzq05A9BpVJFjNkHn7p2QDjbaY2ajsWjVXk5sVDkH3rStFaAC5XgEkndZSg39zOLX_2/exec";
     const TOKEN_BENAR = "GURU2026";
     
@@ -353,6 +355,22 @@
       }
     }
 
+    function renderJadwalOperasional(jadwal) {
+      const badge = document.getElementById("badgeSyncJadwal");
+      if (!jadwal) return;
+
+      document.getElementById("lblMasukRentang").textContent = jadwal.masuk_rentang || "06:00 - 08:00 WIB";
+      document.getElementById("lblMasukTepat").textContent = jadwal.masuk_tepat || "06:00 - 07:00";
+      document.getElementById("lblMasukTerlambat").textContent = jadwal.masuk_terlambat || "07:01 - 08:00";
+      document.getElementById("lblPulangSK").textContent = jadwal.pulang_sk || "11:00 - 16:00 WIB";
+      document.getElementById("lblPulangJumat").textContent = jadwal.pulang_jumat || "11:00 - 15:00 WIB";
+
+      if (badge) {
+        badge.className = "text-[8px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full uppercase tracking-wider";
+        badge.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Terintegrasi`;
+      }
+    }
+
     function loadData() {
       const tbody = document.getElementById("tabelLiburBody");
       
@@ -366,10 +384,19 @@
             renderStatusTglMulai(data.tanggal_mulai);
           }
 
+          if (data.jadwal) {
+            renderJadwalOperasional(data.jadwal);
+          }
+
           renderTabelLibur();
         })
         .catch(err => {
           tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-rose-500 font-bold">Gagal memuat data dari server!</td></tr>`;
+          const badge = document.getElementById("badgeSyncJadwal");
+          if (badge) {
+            badge.className = "text-[8px] font-extrabold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full uppercase tracking-wider";
+            badge.textContent = "Offline";
+          }
         });
     }
 
