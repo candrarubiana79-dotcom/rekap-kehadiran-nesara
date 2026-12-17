@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Download Rekap Absensi - SMPN 1 RANCAH (v1.0)</title>
+  <title>Download Rekap Absensi - SMPN 1 RANCAH (v1.1)</title>
   
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -37,13 +37,13 @@
         <div>
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">Pusat Download Rekap Absensi</h1>
-            <span class="text-[9px] font-extrabold bg-indigo-50 text-indigo-600 border border-indigo-200 px-1.5 py-0.5 rounded-full">v1.0</span>
+            <span class="text-[9px] font-extrabold bg-indigo-50 text-indigo-600 border border-indigo-200 px-1.5 py-0.5 rounded-full">v1.1</span>
           </div>
           <p class="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">SMPN 1 RANCAH • Reguler & Shalat Dzuhur</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <a href="tools.html" class="text-[11px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 active:scale-95">
+        <a href="imput.html" class="text-[11px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 active:scale-95">
           <i class="fa-solid fa-arrow-left text-[10px]"></i> Kembali
         </a>
       </div>
@@ -201,7 +201,7 @@
 
   <!-- FOOTER -->
   <footer class="text-center text-[10px] text-slate-400 py-2 relative z-10">
-    Presensi Digital • SMPN 1 Rancah <span class="font-bold text-slate-300">Download Center v1.0</span>
+    Presensi Digital • SMPN 1 Rancah <span class="font-bold text-slate-300">Download Center v1.1</span>
   </footer>
 
   <script>
@@ -211,6 +211,11 @@
     let activeTab = "reguler"; // 'reguler' | 'dzuhur'
     let masterSiswa = [];
     let cacheBulanData = {}; // Simpan data per YYYY-MM agar tidak fetch berulang kali
+
+    // Normalisasi NISN agar angka 0 di depan tidak menyebabkan ketidakcocokan
+    function normId(val) {
+      return String(val || "").trim().replace(/^0+/, "");
+    }
 
     document.addEventListener("DOMContentLoaded", () => {
       initTahunDanBulan();
@@ -431,7 +436,7 @@
     }
 
     function olahDataReguler(siswaList, allLogs, periode, targetBulan, targetTanggal, mode) {
-      // Kelompokkan log per (nisn + tanggal)
+      // Kelompokkan log per (nisn + tanggal) dengan normalisasi angka 0 di depan
       const mapPerHari = {};
       allLogs.forEach(log => {
         const tgl = (log.tanggal || "").trim();
@@ -441,7 +446,7 @@
         if (periode === "harian" && tgl !== targetTanggal) return;
         if (periode !== "harian" && !targetBulan.includes(tgl.substring(0, 7))) return;
 
-        const key = `${kode}_${tgl}`;
+        const key = `${normId(kode)}_${tgl}`;
         if (!mapPerHari[key]) {
           mapPerHari[key] = { masuk: false, pulang: false, terlambat: false, izin: false, sakit: false, alpa: false, raw: [] };
         }
@@ -458,7 +463,7 @@
       if (periode === "harian") {
         const headers = ["No", "NISN", "Nama Siswa", "Kelas", "Masuk", "Pulang", "Status Akhir (" + (mode === "1x" ? "1x Absen" : "Wajib 2x") + ")"];
         const rows = siswaList.map((s, idx) => {
-          const rec = mapPerHari[`${s.nisn}_${targetTanggal}`];
+          const rec = mapPerHari[`${normId(s.nisn)}_${targetTanggal}`];
           let status = "Tidak Hadir / Belum Absen";
           let masukTxt = "-";
           let pulangTxt = "-";
@@ -487,7 +492,7 @@
           let hadir = 0, terlambat = 0, tidakLengkap = 0, sakit = 0, izin = 0, alpa = 0;
 
           Object.keys(mapPerHari).forEach(key => {
-            if (!key.startsWith(`${s.nisn}_`)) return;
+            if (!key.startsWith(`${normId(s.nisn)}_`)) return;
             const rec = mapPerHari[key];
             if (rec.sakit) sakit++;
             else if (rec.izin) izin++;
@@ -519,13 +524,13 @@
         if (periode === "harian" && tgl !== targetTanggal) return;
         if (periode !== "harian" && !targetBulan.includes(tgl.substring(0, 7))) return;
 
-        mapPerHari[`${nisn}_${tgl}`] = { jam: log.jam || "-", status: log.status || "Hadir Dzuhur" };
+        mapPerHari[`${normId(nisn)}_${tgl}`] = { jam: log.jam || "-", status: log.status || "Hadir Dzuhur" };
       });
 
       if (periode === "harian") {
         const headers = ["No", "NISN", "Nama Siswa", "Kelas", "Jam Scan", "Status Shalat Dzuhur"];
         const rows = siswaList.map((s, idx) => {
-          const rec = mapPerHari[`${s.nisn}_${targetTanggal}`];
+          const rec = mapPerHari[`${normId(s.nisn)}_${targetTanggal}`];
           return [idx + 1, s.nisn, s.nama, s.kelas, rec ? rec.jam : "-", rec ? rec.status : "Belum / Tidak Absen"];
         });
         return { headers, rows };
@@ -534,7 +539,7 @@
         const rows = siswaList.map((s, idx) => {
           let hadir = 0, berhalangan = 0;
           Object.keys(mapPerHari).forEach(key => {
-            if (!key.startsWith(`${s.nisn}_`)) return;
+            if (!key.startsWith(`${normId(s.nisn)}_`)) return;
             const st = String(mapPerHari[key].status).toLowerCase();
             if (st.includes("haid") || st.includes("halangan") || st.includes("izin")) berhalangan++;
             else hadir++;
