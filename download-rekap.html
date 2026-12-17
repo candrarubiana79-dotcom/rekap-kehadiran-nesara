@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Download Rekap Absensi - SMPN 1 RANCAH (v1.0)</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- SheetJS (xlsx) untuk Export ke Excel (.xlsx) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    select, input, button { font-size: 12px; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-800 min-h-screen flex flex-col justify-between p-2.5 sm:p-4 md:p-6 relative overflow-x-hidden selection:bg-indigo-500 selection:text-white">
+
+  <!-- Background Decorative Light Orbs -->
+  <div class="fixed -top-20 -left-20 w-64 h-64 bg-indigo-600/20 rounded-full blur-2xl pointer-events-none"></div>
+  <div class="fixed -bottom-20 -right-20 w-64 h-64 bg-emerald-600/20 rounded-full blur-2xl pointer-events-none"></div>
+
+  <!-- CONTAINER UTAMA -->
+  <div class="w-full max-w-4xl mx-auto my-auto bg-white/95 backdrop-blur-xl p-4 sm:p-6 rounded-3xl shadow-2xl border border-white/20 space-y-4 relative z-10">
+    
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3.5 border-slate-200">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-indigo-600 text-white rounded-xl flex items-center justify-center text-lg font-bold shadow-md shadow-indigo-600/20">
+          <i class="fa-solid fa-file-excel"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight">Pusat Download Rekap Absensi</h1>
+            <span class="text-[9px] font-extrabold bg-indigo-50 text-indigo-600 border border-indigo-200 px-1.5 py-0.5 rounded-full">v1.0</span>
+          </div>
+          <p class="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">SMPN 1 RANCAH • Reguler & Shalat Dzuhur</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="tools.html" class="text-[11px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 active:scale-95">
+          <i class="fa-solid fa-arrow-left text-[10px]"></i> Kembali
+        </a>
+      </div>
+    </div>
+
+    <!-- NOTIFIKASI TOAST -->
+    <div id="notif" class="hidden p-3 rounded-xl text-xs font-bold text-center border transition-all duration-300"></div>
+
+    <!-- TAB PILIHAN JENIS REKAP -->
+    <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-2xl border border-slate-200">
+      <button type="button" id="tabReguler" onclick="switchTab('reguler')"
+        class="py-2.5 px-3 rounded-xl font-extrabold text-xs transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
+        <i class="fa-solid fa-user-check"></i>
+        <span>1. Kehadiran Reguler</span>
+      </button>
+      <button type="button" id="tabDzuhur" onclick="switchTab('dzuhur')"
+        class="py-2.5 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-200">
+        <i class="fa-solid fa-mosque"></i>
+        <span>2. Rekap Shalat Dzuhur</span>
+      </button>
+    </div>
+
+    <!-- PANEL FILTER & PENGATURAN -->
+    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200/80 space-y-4">
+      
+      <!-- Baris 1: Periode & Filter Kelas -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- Jenis Periode -->
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+            <i class="fa-solid fa-calendar-range text-indigo-600 mr-1"></i> Periode Download
+          </label>
+          <select id="selectPeriode" onchange="updatePeriodeUI()"
+            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            <option value="bulanan" selected>Per Bulan (Pilih Bulan)</option>
+            <option value="harian">Per Hari (1 Tanggal)</option>
+            <option value="tahunan">Per Tahun (Jan - Des)</option>
+          </select>
+        </div>
+
+        <!-- Filter Kelas -->
+        <div>
+          <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+            <i class="fa-solid fa-chalkboard-user text-indigo-600 mr-1"></i> Pilih Kelas
+          </label>
+          <select id="selectKelas"
+            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            <option value="SEMUA">Semua Kelas</option>
+          </select>
+        </div>
+
+        <!-- Input Tahun -->
+        <div id="wrapTahun">
+          <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+            <i class="fa-solid fa-calendar text-indigo-600 mr-1"></i> Tahun
+          </label>
+          <select id="selectTahun"
+            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </select>
+        </div>
+      </div>
+
+      <!-- Baris 2: Input Spesifik Sesuai Periode -->
+      <!-- A. Pilih Bulan (Bisa pilih satu atau beberapa bulan!) -->
+      <div id="wrapPilihBulan" class="space-y-2 pt-1 border-t border-slate-200/80">
+        <div class="flex items-center justify-between">
+          <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
+            <i class="fa-solid fa-calendar-check text-emerald-600 mr-1"></i> Pilih Bulan yang Mau Di-download
+          </label>
+          <div class="flex gap-2">
+            <button type="button" onclick="pilihSemuaBulan(true)" class="text-[10px] font-bold text-indigo-600 hover:underline">Pilih Semua</button>
+            <button type="button" onclick="pilihSemuaBulan(false)" class="text-[10px] font-bold text-slate-500 hover:underline">Reset</button>
+          </div>
+        </div>
+        <div id="gridBulan" class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+          <!-- Checkbox bulan di-generate oleh JS -->
+        </div>
+      </div>
+
+      <!-- B. Pilih Tanggal (Untuk mode Per Hari) -->
+      <div id="wrapPilihHari" class="hidden pt-1 border-t border-slate-200/80">
+        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">
+          <i class="fa-solid fa-calendar-day text-indigo-600 mr-1"></i> Pilih Tanggal
+        </label>
+        <input type="date" id="inputTanggal"
+          class="w-full sm:w-64 px-3 py-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+      </div>
+
+      <!-- Baris 3: 2 MODE KEHADIRAN REGULER (Tampil khusus tab Reguler) -->
+      <div id="wrapModeReguler" class="space-y-2 pt-2 border-t border-slate-200/80">
+        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-600">
+          <i class="fa-solid fa-sliders text-indigo-600 mr-1"></i> Aturan Hitung Kehadiran Reguler
+        </label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <label class="flex items-start gap-2.5 p-3 bg-white border-2 border-slate-200 rounded-xl cursor-pointer hover:border-indigo-400 has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60 transition">
+            <input type="radio" name="modeReguler" value="1x" checked class="mt-0.5 accent-indigo-600 scale-110">
+            <div>
+              <div class="text-xs font-extrabold text-slate-900">Mode 1: Hadir Cukup 1x Absen</div>
+              <p class="text-[10px] text-slate-500 leading-snug mt-0.5">
+                Siswa dinyatakan <strong>Hadir</strong> meskipun hanya melakukan 1x scan (Masuk <em>atau</em> Pulang saja).
+              </p>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-2.5 p-3 bg-white border-2 border-slate-200 rounded-xl cursor-pointer hover:border-amber-400 has-[:checked]:border-amber-500 has-[:checked]:bg-amber-50/60 transition">
+            <input type="radio" name="modeReguler" value="2x" class="mt-0.5 accent-amber-600 scale-110">
+            <div>
+              <div class="text-xs font-extrabold text-slate-900">Mode 2: Wajib 2x Absen (Masuk + Pulang)</div>
+              <p class="text-[10px] text-slate-500 leading-snug mt-0.5">
+                Siswa baru dinyatakan <strong>Hadir</strong> jika lengkap 2x scan (Masuk <strong>dan</strong> Pulang). Jika hanya 1x tercatat <em>Tidak Lengkap</em>.
+              </p>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Tombol Aksi Utama -->
+      <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+        <button type="button" id="btnPreview" onclick="prosesData(false)"
+          class="flex-1 bg-slate-800 hover:bg-slate-900 active:scale-95 text-white font-bold py-2.5 px-4 rounded-xl transition shadow-md flex items-center justify-center gap-2">
+          <i class="fa-solid fa-eye"></i> Tampilkan Preview
+        </button>
+        <button type="button" id="btnDownload" onclick="prosesData(true)"
+          class="flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold py-2.5 px-4 rounded-xl transition shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2">
+          <i class="fa-solid fa-file-arrow-down"></i> Download Excel (.xlsx)
+        </button>
+      </div>
+
+    </div>
+
+    <!-- PROGRESS / STATUS BAR -->
+    <div id="loadingBox" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-bold flex items-center justify-center gap-2">
+      <i class="fa-solid fa-spinner fa-spin"></i>
+      <span id="loadingText">Menarik data dari server...</span>
+    </div>
+
+    <!-- AREA PREVIEW TABEL -->
+    <div id="previewContainer" class="hidden space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">
+          <i class="fa-solid fa-table text-indigo-600 mr-1"></i> Preview Data (<span id="previewTitle">-</span>)
+        </h3>
+        <span id="previewCount" class="text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full border border-slate-200">0 Baris</span>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm max-h-96 overflow-y-auto">
+        <table class="w-full text-left border-collapse text-[11px]">
+          <thead id="previewHead" class="sticky top-0 bg-slate-800 text-white uppercase text-[9px] tracking-wider z-10"></thead>
+          <tbody id="previewBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="text-center text-[10px] text-slate-400 py-2 relative z-10">
+    Presensi Digital • SMPN 1 Rancah <span class="font-bold text-slate-300">Download Center v1.0</span>
+  </footer>
+
+  <script>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzq05A9BpVJFjNkHn7p2QDjbaY2ajsWjVXk5sVDkH3rStFaAC5XgEkndZSg39zOLX_2/exec";
+    const NAMA_BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+
+    let activeTab = "reguler"; // 'reguler' | 'dzuhur'
+    let masterSiswa = [];
+    let cacheBulanData = {}; // Simpan data per YYYY-MM agar tidak fetch berulang kali
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initTahunDanBulan();
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      document.getElementById("inputTanggal").value = `${yyyy}-${mm}-${dd}`;
+      loadMasterAwal();
+    });
+
+    function initTahunDanBulan() {
+      const selTahun = document.getElementById("selectTahun");
+      const currentYear = new Date().getFullYear();
+      for (let y = currentYear; y >= currentYear - 3; y--) {
+        const opt = document.createElement("option");
+        opt.value = y;
+        opt.textContent = y;
+        selTahun.appendChild(opt);
+      }
+
+      const grid = document.getElementById("gridBulan");
+      const currentMonth = new Date().getMonth() + 1; // 1-12
+      let html = "";
+      NAMA_BULAN.forEach((nama, idx) => {
+        const num = idx + 1;
+        const mm = String(num).padStart(2, "0");
+        const checked = num === currentMonth ? "checked" : "";
+        html += `
+          <label class="flex items-center gap-1.5 px-2.5 py-2 bg-white border border-slate-300 rounded-xl cursor-pointer hover:bg-indigo-50 has-[:checked]:bg-indigo-600 has-[:checked]:text-white has-[:checked]:border-indigo-600 transition text-[11px] font-bold select-none">
+            <input type="checkbox" name="cekBulan" value="${mm}" ${checked} class="accent-white rounded cursor-pointer">
+            <span>${nama.substring(0, 3)}</span>
+          </label>
+        `;
+      });
+      grid.innerHTML = html;
+    }
+
+    function pilihSemuaBulan(status) {
+      document.querySelectorAll('input[name="cekBulan"]').forEach(cb => cb.checked = status);
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      const tReg = document.getElementById("tabReguler");
+      const tDz = document.getElementById("tabDzuhur");
+      const wrapMode = document.getElementById("wrapModeReguler");
+
+      if (tab === "reguler") {
+        tReg.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs transition flex items-center justify-center gap-2 bg-indigo-600 text-white shadow-md shadow-indigo-600/20";
+        tDz.className = "py-2.5 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-200";
+        wrapMode.classList.remove("hidden");
+      } else {
+        tDz.className = "py-2.5 px-3 rounded-xl font-extrabold text-xs transition flex items-center justify-center gap-2 bg-emerald-600 text-white shadow-md shadow-emerald-600/20";
+        tReg.className = "py-2.5 px-3 rounded-xl font-bold text-xs transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-200";
+        wrapMode.classList.add("hidden");
+      }
+      document.getElementById("previewContainer").classList.add("hidden");
+    }
+
+    function updatePeriodeUI() {
+      const p = document.getElementById("selectPeriode").value;
+      const wBulan = document.getElementById("wrapPilihBulan");
+      const wHari = document.getElementById("wrapPilihHari");
+      const wTahun = document.getElementById("wrapTahun");
+
+      if (p === "bulanan") {
+        wBulan.classList.remove("hidden");
+        wTahun.classList.remove("hidden");
+        wHari.classList.add("hidden");
+      } else if (p === "harian") {
+        wBulan.classList.add("hidden");
+        wTahun.classList.add("hidden");
+        wHari.classList.remove("hidden");
+      } else {
+        // tahunan
+        wBulan.classList.add("hidden");
+        wTahun.classList.remove("hidden");
+        wHari.classList.add("hidden");
+      }
+    }
+
+    function showNotif(pesan, tipe = "success") {
+      const el = document.getElementById("notif");
+      el.classList.remove("hidden");
+      if (tipe === "success") {
+        el.className = "p-3 rounded-xl text-xs font-bold text-center bg-emerald-50 text-emerald-800 border border-emerald-200";
+        el.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> ${pesan}`;
+      } else {
+        el.className = "p-3 rounded-xl text-xs font-bold text-center bg-rose-50 text-rose-800 border border-rose-200";
+        el.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i> ${pesan}`;
+      }
+      setTimeout(() => el.classList.add("hidden"), 4500);
+    }
+
+    async function loadMasterAwal() {
+      try {
+        const res = await fetch(WEB_APP_URL);
+        const data = await res.json();
+        masterSiswa = data.master || [];
+
+        const nowYM = new Date().toISOString().slice(0, 7);
+        cacheBulanData[nowYM] = data;
+
+        const selKelas = document.getElementById("selectKelas");
+        const setKelas = new Set();
+        masterSiswa.forEach(s => { if (s.kelas) setKelas.add(s.kelas); });
+        [...setKelas].sort().forEach(k => {
+          const opt = document.createElement("option");
+          opt.value = k;
+          opt.textContent = `Kelas ${k}`;
+          selKelas.appendChild(opt);
+        });
+      } catch (e) {
+        showNotif("Gagal memuat daftar kelas dari server.", "error");
+      }
+    }
+
+    async function fetchDataBulan(ym) {
+      if (cacheBulanData[ym]) return cacheBulanData[ym];
+      const url = `${WEB_APP_URL}?bulan=${encodeURIComponent(ym)}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      cacheBulanData[ym] = data;
+      if (masterSiswa.length === 0 && data.master) masterSiswa = data.master;
+      return data;
+    }
+
+    function getTargetBulanList() {
+      const periode = document.getElementById("selectPeriode").value;
+      const tahun = document.getElementById("selectTahun").value;
+
+      if (periode === "harian") {
+        const tgl = document.getElementById("inputTanggal").value;
+        return tgl ? [tgl.substring(0, 7)] : [];
+      } else if (periode === "bulanan") {
+        const checked = [...document.querySelectorAll('input[name="cekBulan"]:checked')].map(cb => cb.value);
+        return checked.map(mm => `${tahun}-${mm}`);
+      } else {
+        // tahunan (01 - 12)
+        return Array.from({ length: 12 }, (_, i) => `${tahun}-${String(i + 1).padStart(2, "0")}`);
+      }
+    }
+
+    async function prosesData(isDownload) {
+      const periode = document.getElementById("selectPeriode").value;
+      const targetKelas = document.getElementById("selectKelas").value;
+      const targetBulan = getTargetBulanList();
+      const targetTanggal = document.getElementById("inputTanggal").value;
+      const modeReguler = document.querySelector('input[name="modeReguler"]:checked')?.value || "1x";
+
+      if (targetBulan.length === 0) {
+        showNotif("Pilih minimal 1 bulan atau tanggal terlebih dahulu!", "error");
+        return;
+      }
+
+      const loadingBox = document.getElementById("loadingBox");
+      const loadingText = document.getElementById("loadingText");
+      const btnP = document.getElementById("btnPreview");
+      const btnD = document.getElementById("btnDownload");
+
+      loadingBox.classList.remove("hidden");
+      btnP.disabled = true;
+      btnD.disabled = true;
+
+      try {
+        let allLogs = [];
+        let allDzuhur = [];
+
+        for (let i = 0; i < targetBulan.length; i++) {
+          const ym = targetBulan[i];
+          loadingText.textContent = `Menarik data bulan ${ym} (${i + 1}/${targetBulan.length})...`;
+          const d = await fetchDataBulan(ym);
+          if (d.logs) allLogs = allLogs.concat(d.logs);
+          if (d.dzuhur) allDzuhur = allDzuhur.concat(d.dzuhur);
+        }
+
+        // Filter daftar siswa sesuai kelas
+        let siswaList = masterSiswa.filter(s => targetKelas === "SEMUA" || s.kelas === targetKelas);
+        siswaList.sort((a, b) => {
+          if (a.kelas !== b.kelas) return a.kelas.localeCompare(b.kelas);
+          return a.nama.localeCompare(b.nama, 'id', { sensitivity: 'base' });
+        });
+
+        let rows = [];
+        let headers = [];
+        let sheetName = "";
+        let fileName = "";
+
+        if (activeTab === "reguler") {
+          const hasil = olahDataReguler(siswaList, allLogs, periode, targetBulan, targetTanggal, modeReguler);
+          headers = hasil.headers;
+          rows = hasil.rows;
+          sheetName = modeReguler === "1x" ? "Reguler_1x_Hadir" : "Reguler_2x_Wajib";
+          fileName = `Rekap_Reguler_${periode}_${modeReguler}_${targetKelas}_${new Date().toISOString().slice(0,10)}.xlsx`;
+        } else {
+          const hasil = olahDataDzuhur(siswaList, allDzuhur, periode, targetBulan, targetTanggal);
+          headers = hasil.headers;
+          rows = hasil.rows;
+          sheetName = "Rekap_Dzuhur";
+          fileName = `Rekap_Dzuhur_${periode}_${targetKelas}_${new Date().toISOString().slice(0,10)}.xlsx`;
+        }
+
+        renderPreview(headers, rows, `${activeTab === "reguler" ? "Reguler (" + modeReguler + ")" : "Dzuhur"} • ${periode.toUpperCase()}`);
+
+        if (isDownload) {
+          exportKeExcel(headers, rows, sheetName, fileName);
+          showNotif(`Berhasil mengunduh ${fileName}!`, "success");
+        }
+      } catch (err) {
+        console.error(err);
+        showNotif("Terjadi kesalahan saat menarik data dari server.", "error");
+      } finally {
+        loadingBox.classList.add("hidden");
+        btnP.disabled = false;
+        btnD.disabled = false;
+      }
+    }
+
+    function olahDataReguler(siswaList, allLogs, periode, targetBulan, targetTanggal, mode) {
+      // Kelompokkan log per (nisn + tanggal)
+      const mapPerHari = {};
+      allLogs.forEach(log => {
+        const tgl = (log.tanggal || "").trim();
+        const kode = String(log.kode || "").trim();
+        if (!tgl || !kode) return;
+
+        if (periode === "harian" && tgl !== targetTanggal) return;
+        if (periode !== "harian" && !targetBulan.includes(tgl.substring(0, 7))) return;
+
+        const key = `${kode}_${tgl}`;
+        if (!mapPerHari[key]) {
+          mapPerHari[key] = { masuk: false, pulang: false, terlambat: false, izin: false, sakit: false, alpa: false, raw: [] };
+        }
+        const ket = String(log.keterangan || "").toLowerCase();
+        if (ket.includes("terlambat")) { mapPerHari[key].masuk = true; mapPerHari[key].terlambat = true; }
+        else if (ket.includes("masuk")) mapPerHari[key].masuk = true;
+        else if (ket.includes("pulang")) mapPerHari[key].pulang = true;
+        else if (ket.includes("izin")) mapPerHari[key].izin = true;
+        else if (ket.includes("sakit")) mapPerHari[key].sakit = true;
+        else if (ket.includes("alpa")) mapPerHari[key].alpa = true;
+        mapPerHari[key].raw.push(log.keterangan);
+      });
+
+      if (periode === "harian") {
+        const headers = ["No", "NISN", "Nama Siswa", "Kelas", "Masuk", "Pulang", "Status Akhir (" + (mode === "1x" ? "1x Absen" : "Wajib 2x") + ")"];
+        const rows = siswaList.map((s, idx) => {
+          const rec = mapPerHari[`${s.nisn}_${targetTanggal}`];
+          let status = "Tidak Hadir / Belum Absen";
+          let masukTxt = "-";
+          let pulangTxt = "-";
+
+          if (rec) {
+            masukTxt = rec.masuk ? (rec.terlambat ? "Terlambat" : "Ya") : "Tidak";
+            pulangTxt = rec.pulang ? "Ya" : "Tidak";
+            if (rec.sakit) status = "Sakit";
+            else if (rec.izin) status = "Izin";
+            else if (rec.alpa) status = "Alpa";
+            else if (mode === "1x") {
+              status = (rec.masuk || rec.pulang) ? "Hadir" : "Tidak Hadir";
+            } else {
+              if (rec.masuk && rec.pulang) status = "Hadir";
+              else if (rec.masuk || rec.pulang) status = "Tidak Lengkap (1x)";
+              else status = "Tidak Hadir";
+            }
+          }
+          return [idx + 1, s.nisn, s.nama, s.kelas, masukTxt, pulangTxt, status];
+        });
+        return { headers, rows };
+      } else {
+        // Bulanan atau Tahunan
+        const headers = ["No", "NISN", "Nama Siswa", "Kelas", "Hadir", "Terlambat", "Tidak Lengkap (1x)", "Sakit", "Izin", "Alpa", "Total Hari Tercatat"];
+        const rows = siswaList.map((s, idx) => {
+          let hadir = 0, terlambat = 0, tidakLengkap = 0, sakit = 0, izin = 0, alpa = 0;
+
+          Object.keys(mapPerHari).forEach(key => {
+            if (!key.startsWith(`${s.nisn}_`)) return;
+            const rec = mapPerHari[key];
+            if (rec.sakit) sakit++;
+            else if (rec.izin) izin++;
+            else if (rec.alpa) alpa++;
+            else {
+              if (rec.terlambat) terlambat++;
+              if (mode === "1x") {
+                if (rec.masuk || rec.pulang) hadir++;
+              } else {
+                if (rec.masuk && rec.pulang) hadir++;
+                else if (rec.masuk || rec.pulang) tidakLengkap++;
+              }
+            }
+          });
+          const total = hadir + tidakLengkap + sakit + izin + alpa;
+          return [idx + 1, s.nisn, s.nama, s.kelas, hadir, terlambat, tidakLengkap, sakit, izin, alpa, total];
+        });
+        return { headers, rows };
+      }
+    }
+
+    function olahDataDzuhur(siswaList, allDzuhur, periode, targetBulan, targetTanggal) {
+      const mapPerHari = {};
+      allDzuhur.forEach(log => {
+        const tgl = (log.tanggal || "").trim();
+        const nisn = String(log.nisn || "").trim();
+        if (!tgl || !nisn) return;
+
+        if (periode === "harian" && tgl !== targetTanggal) return;
+        if (periode !== "harian" && !targetBulan.includes(tgl.substring(0, 7))) return;
+
+        mapPerHari[`${nisn}_${tgl}`] = { jam: log.jam || "-", status: log.status || "Hadir Dzuhur" };
+      });
+
+      if (periode === "harian") {
+        const headers = ["No", "NISN", "Nama Siswa", "Kelas", "Jam Scan", "Status Shalat Dzuhur"];
+        const rows = siswaList.map((s, idx) => {
+          const rec = mapPerHari[`${s.nisn}_${targetTanggal}`];
+          return [idx + 1, s.nisn, s.nama, s.kelas, rec ? rec.jam : "-", rec ? rec.status : "Belum / Tidak Absen"];
+        });
+        return { headers, rows };
+      } else {
+        const headers = ["No", "NISN", "Nama Siswa", "Kelas", "Total Hadir Dzuhur", "Total Berhalangan / Haid", "Total Tercatat"];
+        const rows = siswaList.map((s, idx) => {
+          let hadir = 0, berhalangan = 0;
+          Object.keys(mapPerHari).forEach(key => {
+            if (!key.startsWith(`${s.nisn}_`)) return;
+            const st = String(mapPerHari[key].status).toLowerCase();
+            if (st.includes("haid") || st.includes("halangan") || st.includes("izin")) berhalangan++;
+            else hadir++;
+          });
+          return [idx + 1, s.nisn, s.nama, s.kelas, hadir, berhalangan, hadir + berhalangan];
+        });
+        return { headers, rows };
+      }
+    }
+
+    function renderPreview(headers, rows, title) {
+      document.getElementById("previewContainer").classList.remove("hidden");
+      document.getElementById("previewTitle").textContent = title;
+      document.getElementById("previewCount").textContent = `${rows.length} Siswa`;
+
+      const thead = document.getElementById("previewHead");
+      thead.innerHTML = `<tr>${headers.map(h => `<th class="p-2.5 whitespace-nowrap">${h}</th>`).join("")}</tr>`;
+
+      const tbody = document.getElementById("previewBody");
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${headers.length}" class="p-5 text-center text-slate-400 italic">Tidak ada data siswa.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.slice(0, 100).map(r => `
+        <tr class="hover:bg-slate-50 transition">
+          ${r.map((val, i) => `<td class="p-2 whitespace-nowrap ${i === 2 ? 'font-bold text-slate-800' : 'text-slate-600'}">${val}</td>`).join("")}
+        </tr>
+      `).join("");
+    }
+
+    function exportKeExcel(headers, rows, sheetName, fileName) {
+      const wsData = [headers, ...rows];
+      const ws = XLSX.utils.aoa_to_sheet(wsData);
+
+      // Atur lebar kolom otomatis
+      const colWidths = headers.map((h, i) => {
+        let maxLen = String(h).length;
+        rows.forEach(r => {
+          const l = String(r[i] ?? "").length;
+          if (l > maxLen) maxLen = l;
+        });
+        return { wch: Math.min(Math.max(maxLen + 3, 10), 40) };
+      });
+      ws["!cols"] = colWidths;
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, sheetName.substring(0, 31));
+      XLSX.writeFile(wb, fileName);
+    }
+  </script>
+</body>
+</html>
